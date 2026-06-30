@@ -138,7 +138,7 @@ function HomePage({ navigate }: { navigate: (to: Route) => void }) {
       <section className="hero" id="top">
         <PresenceCursors />
         <div className="wrap hero-grid">
-          <motion.div className="hero-copy" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+          <motion.div className="hero-copy" initial={false} animate={{ opacity: 1, y: 0 }}>
             <span className="eyebrow">
               made for two · <b>Insaengnekeot & more</b>
             </span>
@@ -1130,7 +1130,7 @@ function FlowShell({
           </span>
         ))}
       </div>
-      <motion.div key={`${label}-${step}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flow-body">
+      <motion.div key={`${label}-${step}`} initial={false} animate={{ opacity: 1, y: 0 }} className="flow-body">
         {children}
       </motion.div>
     </section>
@@ -1496,7 +1496,7 @@ function SlidePresentation({ slide, index, total }: { slide: DateSlide; index: n
 
 function PhotoStripStage({ animated = false }: { animated?: boolean }) {
   return (
-    <motion.div className="stage" initial={{ opacity: 0, rotate: -2, y: 20 }} animate={{ opacity: 1, rotate: 0, y: 0 }} transition={{ delay: 0.15 }}>
+    <motion.div className="stage" initial={false} animate={{ opacity: 1, rotate: 0, y: 0 }} transition={{ delay: 0.15 }}>
       <PhotoStrip framesLit={animated ? 4 : 4} showCounter />
       <div className="strip back-strip">
         {[1, 3, 5, 7].map((index) => <PhotoFrame key={index} index={index} lit />)}
@@ -1550,7 +1550,7 @@ function PresenceCursors() {
         <MousePointer2 size={31} fill="#5FA0FF" />
         <span>Me</span>
       </motion.div>
-      <motion.div className="cursor pink-cursor" animate={{ x: [230, 360, 190, 430], y: [500, 150, 280, 560] }} transition={{ duration: 9, repeat: Infinity, repeatType: "mirror" }}>
+      <motion.div className="cursor pink-cursor" animate={{ x: [1110, 980, 1180, 1040], y: [180, 420, 640, 260] }} transition={{ duration: 9, repeat: Infinity, repeatType: "mirror" }}>
         <MousePointer2 size={31} fill="#FF7BA3" />
         <span>You</span>
       </motion.div>

@@ -180,19 +180,20 @@ nav > button:not(.btn):hover {
 }
 
 .hero-grid {
-  min-height: calc(100svh - 66px);
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   align-items: center;
   gap: 56px;
-  padding-top: 76px;
-  padding-bottom: 92px;
+  padding-top: 84px;
+  padding-bottom: 96px;
 }
 
 .cursor-layer {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 1;
   overflow: hidden;
   pointer-events: none;
 }
