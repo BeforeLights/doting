@@ -80,6 +80,20 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /how well do you know me/i })).toBeInTheDocument();
   });
 
+  it("selects the first slide when switching date templates", async () => {
+    const user = userEvent.setup();
+    setPath("/date");
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /continue as guest/i }));
+    await user.click(screen.getByRole("button", { name: /friday distance date/i }));
+    await user.click(screen.getByRole("button", { name: /4\s+End with a photo strip/i }));
+    await user.click(screen.getByTitle("My dates"));
+    await user.click(screen.getByRole("button", { name: /make up after a silly fight/i }));
+
+    expect(screen.getByRole("button", { name: /1\s+No lawyers yet/i })).toHaveClass("selected");
+  });
+
   it("keeps the selected draw prompt pack in sync with clicks", async () => {
     const user = userEvent.setup();
     setPath("/draw?room=DR123");

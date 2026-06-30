@@ -493,6 +493,9 @@ function PhotoboothFlow({ player, partner, roomCode }: FlowProps) {
   const [captured, setCaptured] = useState(0);
   const [caption, setCaption] = useState("two rooms, one strip");
   const frames = [0, 2, 4, 6];
+  const applySticker = (sticker: string) => {
+    setCaption((current) => `${current} ${sticker}`.trim().slice(0, 36));
+  };
 
   const downloadStrip = () => {
     const canvas = document.createElement("canvas");
@@ -583,7 +586,7 @@ function PhotoboothFlow({ player, partner, roomCode }: FlowProps) {
             <input id="caption" value={caption} onChange={(event) => setCaption(event.target.value.slice(0, 36))} />
             <div className="sticker-row">
               {["♡", "date night", roomCode, "miss you"].map((item) => (
-                <button key={item}>{item}</button>
+                <button key={item} type="button" onClick={() => applySticker(item)}>{item}</button>
               ))}
             </div>
             <button className="btn btn-primary" onClick={() => setStep(4)}>
@@ -613,7 +616,7 @@ function PhotoboothFlow({ player, partner, roomCode }: FlowProps) {
               <button className="btn btn-primary" onClick={downloadStrip}>
                 <Download size={16} /> Download PNG
               </button>
-              <button className="btn btn-ghost">
+              <button className="btn btn-ghost" type="button" disabled title="Clip export is not available in this local demo">
                 <Video size={16} /> Export clip
               </button>
               <button className="btn btn-ghost" onClick={() => setStep(0)}>
@@ -907,7 +910,7 @@ function CourtFlow({ player, partner, roomCode }: FlowProps) {
           </button>
         </section>
       )}
-      {step === 4 && <ResultStep title={`${player.name} wins the case!`} subtitle="The court finds the argument persuasive and the exhibits adorable." rows={[charge, `${evidence} exhibits submitted`, "Sentence delivered"]} onAgain={() => setStep(0)} />}
+      {step === 4 && <ResultStep title={`${player.name} wins the case!`} subtitle="The court finds the argument persuasive and the exhibits adorable." rows={[charge, `${evidence} exhibits submitted`, "Sentence delivered"]} onAgain={() => { setEvidence(0); setStep(0); }} />}
     </FlowShell>
   );
 }
@@ -925,6 +928,7 @@ function DateCreator({ navigate }: { navigate: Navigate }) {
   const [slides, setSlides] = useState<DateSlide[]>(() => cloneSlides(dateTemplates[0].slides));
   const [active, setActive] = useState(0);
   const [roomCode, setRoomCode] = useState(makeCode());
+  const [shareStatus, setShareStatus] = useState<"idle" | "done">("idle");
 
   if (!signedIn) {
     return (
@@ -962,6 +966,24 @@ function DateCreator({ navigate }: { navigate: Navigate }) {
     setActive(slides.length);
   };
 
+  const shareDate = async () => {
+    const url = `${window.location.origin}/date`;
+    const text = `Angie date: ${title} (${slides.length} slides, room ${roomCode})`;
+    const nav = navigator as Navigator & {
+      share?: (data: { title?: string; text?: string; url?: string }) => Promise<void>;
+    };
+
+    try {
+      if (typeof nav.share === "function") {
+        await nav.share({ title, text, url });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+      }
+    } finally {
+      setShareStatus("done");
+    }
+  };
+
   const current = slides[active] ?? slides[0];
 
   return (
@@ -979,7 +1001,7 @@ function DateCreator({ navigate }: { navigate: Navigate }) {
                 <p>Build a date once, play it together any time.</p>
               </div>
               <div className="cta-row">
-                <button className="btn btn-primary" onClick={() => setView("editor")}>
+                <button className="btn btn-primary" onClick={() => { setActive(0); setView("editor"); }}>
                   <Plus size={16} /> New date
                 </button>
                 <button
@@ -987,6 +1009,7 @@ function DateCreator({ navigate }: { navigate: Navigate }) {
                   onClick={() => {
                     setTitle(dateTemplates[1].title);
                     setSlides(cloneSlides(dateTemplates[1].slides));
+                    setActive(0);
                     setView("editor");
                   }}
                 >
@@ -1002,6 +1025,7 @@ function DateCreator({ navigate }: { navigate: Navigate }) {
                   onClick={() => {
                     setTitle(date.title);
                     setSlides(cloneSlides(date.slides));
+                    setActive(0);
                     setView("editor");
                   }}
                 >
@@ -1098,8 +1122,8 @@ function DateCreator({ navigate }: { navigate: Navigate }) {
             <h1>That's a wrap</h1>
             <p>You finished "{title}" together.</p>
             <div className="cta-row center">
-              <button className="btn btn-primary">
-                <Share2 size={16} /> Share
+              <button className="btn btn-primary" onClick={shareDate}>
+                <Share2 size={16} /> {shareStatus === "done" ? "Shared" : "Share"}
               </button>
               <button className="btn btn-ghost" onClick={() => { setActive(0); setView("player"); }}>
                 <RefreshCcw size={16} /> Replay

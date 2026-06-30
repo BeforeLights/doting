@@ -39,6 +39,31 @@ export type DateTemplate = {
   slides: DateSlide[];
 };
 
+export type DebatePack = {
+  key: string;
+  emoji: string;
+  title: string;
+  blurb: string;
+  topics: string[];
+};
+
+export type QuizPack = {
+  key: string;
+  emoji: string;
+  title: string;
+  blurb: string;
+  adult: boolean;
+  questions: string[];
+};
+
+export type CourtCasePack = {
+  key: string;
+  emoji: string;
+  title: string;
+  blurb: string;
+  cases: string[];
+};
+
 export const activities: Activity[] = [
   {
     id: "photobooth",
@@ -143,7 +168,7 @@ export const faqItems = [
   }
 ];
 
-export const debatePacks = [
+export const debatePacks: DebatePack[] = [
   {
     key: "silly",
     emoji: "!",
@@ -167,7 +192,7 @@ export const debatePacks = [
   }
 ];
 
-export const quizPacks = [
+export const quizPacks: QuizPack[] = [
   {
     key: "cute",
     emoji: "C",
@@ -226,7 +251,7 @@ export const drawPrompts = [
   "Draw what missing you feels like"
 ];
 
-export const courtCases = [
+export const courtCases: CourtCasePack[] = [
   {
     key: "household",
     emoji: "H",
