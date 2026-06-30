@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, Dispatch, PointerEvent, ReactNode, SetStateAction } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -38,7 +39,7 @@ import {
   faqItems,
   quizPacks
 } from "./data";
-import type { ActivityKind } from "./data";
+import type { ActivityKind, DateSlide } from "./data";
 
 type Route =
   | "/"
@@ -55,14 +56,8 @@ type Player = {
   color: "pink" | "blue";
 };
 
-type DateSlide = {
-  type: "note" | "activity" | "photo";
-  title: string;
-  body?: string;
-  activity?: ActivityKind;
-};
-
 const routeSet = new Set<Route>(["/", "/activity", "/photobooth", "/debate", "/quiz", "/draw", "/court", "/date"]);
+type Navigate = (to: Route, options?: { hash?: string }) => void;
 
 function normalizeRoute(pathname: string): Route {
   return routeSet.has(pathname as Route) ? (pathname as Route) : "/";
@@ -71,6 +66,14 @@ function normalizeRoute(pathname: string): Route {
 function makeCode() {
   const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return Array.from({ length: 5 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+}
+
+function readRoomParam() {
+  return new URLSearchParams(window.location.search).get("room")?.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5) ?? "";
+}
+
+function cloneSlides(slides: DateSlide[]) {
+  return slides.map((slide) => ({ ...slide }));
 }
 
 function App() {
@@ -82,10 +85,15 @@ function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = (to: Route) => {
-    window.history.pushState(null, "", to);
+  const navigate: Navigate = (to, options) => {
+    const target = `${to}${options?.hash ? `#${options.hash}` : ""}`;
+    window.history.pushState(null, "", target);
     setRoute(to);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (options?.hash) {
+      window.setTimeout(() => document.getElementById(options.hash!)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (
@@ -104,7 +112,7 @@ function App() {
   );
 }
 
-function TopBar({ navigate }: { navigate: (to: Route) => void }) {
+function TopBar({ navigate }: { navigate: Navigate }) {
   return (
     <header className="bar">
       <div className="wrap nav-wrap">
@@ -117,10 +125,10 @@ function TopBar({ navigate }: { navigate: (to: Route) => void }) {
         </button>
         <nav>
           <button onClick={() => navigate("/activity")}>Activities</button>
-          <a href="/#how" onClick={(event) => event.preventDefault()}>
+          <a href="/#how" onClick={(event) => { event.preventDefault(); navigate("/", { hash: "how" }); }}>
             How it works
           </a>
-          <a href="/#faq" onClick={(event) => event.preventDefault()}>
+          <a href="/#faq" onClick={(event) => { event.preventDefault(); navigate("/", { hash: "faq" }); }}>
             FAQ
           </a>
           <button className="btn btn-primary nav-cta" onClick={() => navigate("/activity")}>
@@ -132,7 +140,7 @@ function TopBar({ navigate }: { navigate: (to: Route) => void }) {
   );
 }
 
-function HomePage({ navigate }: { navigate: (to: Route) => void }) {
+function HomePage({ navigate }: { navigate: Navigate }) {
   return (
     <main>
       <section className="hero" id="top">
@@ -228,7 +236,7 @@ function HomePage({ navigate }: { navigate: (to: Route) => void }) {
   );
 }
 
-function ActivityPage({ navigate }: { navigate: (to: Route) => void }) {
+function ActivityPage({ navigate }: { navigate: Navigate }) {
   return (
     <main className="page">
       <div className="wrap">
@@ -254,7 +262,7 @@ function ActivityPage({ navigate }: { navigate: (to: Route) => void }) {
   );
 }
 
-function ActivityGrid({ navigate, listMode = false }: { navigate: (to: Route) => void; listMode?: boolean }) {
+function ActivityGrid({ navigate, listMode = false }: { navigate: Navigate; listMode?: boolean }) {
   return (
     <div className={listMode ? "activity-list" : "acts"}>
       {activities.map((activity) => {
@@ -291,11 +299,12 @@ function ActivityGrid({ navigate, listMode = false }: { navigate: (to: Route) =>
   );
 }
 
-function ExperiencePage({ kind, navigate }: { kind: ActivityKind; navigate: (to: Route) => void }) {
+function ExperiencePage({ kind, navigate }: { kind: ActivityKind; navigate: Navigate }) {
   const meta = activityMeta[kind];
-  const [stage, setStage] = useState<"start" | "room" | "profile" | "play">("start");
-  const [code, setCode] = useState(() => makeCode());
-  const [joinCode, setJoinCode] = useState("");
+  const initialRoomCode = readRoomParam();
+  const [stage, setStage] = useState<"start" | "room" | "profile" | "play">(() => initialRoomCode ? "room" : "start");
+  const [code, setCode] = useState(() => initialRoomCode || makeCode());
+  const [joinCode, setJoinCode] = useState(initialRoomCode);
   const [player, setPlayer] = useState<Player>({ name: "Me", color: "blue" });
   const partner: Player = { name: "You", color: "pink" };
   const Icon = meta.icon;
@@ -757,6 +766,8 @@ function QuizFlow({ player, partner, roomCode }: FlowProps) {
 
 function DrawFlow({ player, partner, roomCode }: FlowProps) {
   const [step, setStep] = useState(0);
+  const drawPackOptions = ["Visits", "Food", "Future home", "Tiny emotions"];
+  const [drawPack, setDrawPack] = useState(drawPackOptions[0]);
   const [promptIndex, setPromptIndex] = useState(0);
   const [rounds, setRounds] = useState(3);
   const [seconds, setSeconds] = useState(45);
@@ -768,9 +779,12 @@ function DrawFlow({ player, partner, roomCode }: FlowProps) {
       {step === 0 && (
         <ChoiceStep
           title="Choose a prompt pack"
-          options={["Visits", "Food", "Future home", "Tiny emotions"]}
-          selected="Visits"
-          onSelect={() => setPromptIndex((promptIndex + 1) % drawPrompts.length)}
+          options={drawPackOptions}
+          selected={drawPack}
+          onSelect={(value) => {
+            setDrawPack(value);
+            setPromptIndex(drawPackOptions.indexOf(value) % drawPrompts.length);
+          }}
           onNext={() => setStep(1)}
           nextLabel="next"
         />
@@ -904,11 +918,11 @@ type FlowProps = {
   roomCode: string;
 };
 
-function DateCreator({ navigate }: { navigate: (to: Route) => void }) {
+function DateCreator({ navigate }: { navigate: Navigate }) {
   const [signedIn, setSignedIn] = useState(false);
   const [view, setView] = useState<"library" | "editor" | "player" | "over">("library");
   const [title, setTitle] = useState("Friday Distance Date");
-  const [slides, setSlides] = useState<DateSlide[]>(dateTemplates[0].slides as DateSlide[]);
+  const [slides, setSlides] = useState<DateSlide[]>(() => cloneSlides(dateTemplates[0].slides));
   const [active, setActive] = useState(0);
   const [roomCode, setRoomCode] = useState(makeCode());
 
@@ -972,7 +986,7 @@ function DateCreator({ navigate }: { navigate: (to: Route) => void }) {
                   className="btn btn-ghost"
                   onClick={() => {
                     setTitle(dateTemplates[1].title);
-                    setSlides(dateTemplates[1].slides as DateSlide[]);
+                    setSlides(cloneSlides(dateTemplates[1].slides));
                     setView("editor");
                   }}
                 >
@@ -987,7 +1001,7 @@ function DateCreator({ navigate }: { navigate: (to: Route) => void }) {
                   className="template-card"
                   onClick={() => {
                     setTitle(date.title);
-                    setSlides(date.slides as DateSlide[]);
+                    setSlides(cloneSlides(date.slides));
                     setView("editor");
                   }}
                 >
@@ -1059,10 +1073,10 @@ function DateCreator({ navigate }: { navigate: (to: Route) => void }) {
               </button>
             </div>
             <div className="date-play-card">
-              <SlidePresentation slide={current} index={active} total={slides.length} />
+              <SlidePresentation slide={current} index={active} total={slides.length} onLaunchActivity={(activity) => navigate(`/${activity}` as Route)} />
             </div>
             <div className="player-controls">
-              <button className="icon-btn" disabled={active === 0} onClick={() => setActive(Math.max(0, active - 1))}>
+              <button className="icon-btn" aria-label="Previous slide" disabled={active === 0} onClick={() => setActive(Math.max(0, active - 1))}>
                 <ChevronLeft size={22} />
               </button>
               <span>{active + 1} / {slides.length}</span>
@@ -1071,7 +1085,7 @@ function DateCreator({ navigate }: { navigate: (to: Route) => void }) {
                   finish date <ArrowRight size={16} />
                 </button>
               ) : (
-                <button className="icon-btn" onClick={() => setActive(Math.min(slides.length - 1, active + 1))}>
+                <button className="icon-btn" aria-label="Next slide" onClick={() => setActive(Math.min(slides.length - 1, active + 1))}>
                   <ChevronRight size={22} />
                 </button>
               )}
@@ -1112,7 +1126,7 @@ function FlowShell({
   label: string;
   step: number;
   steps: string[];
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <section className="flow-shell">
@@ -1366,11 +1380,11 @@ type Stroke = {
   points: Array<{ x: number; y: number }>;
 };
 
-function DrawingBoard({ paths, setPaths }: { paths: Stroke[]; setPaths: (paths: Stroke[]) => void }) {
+function DrawingBoard({ paths, setPaths }: { paths: Stroke[]; setPaths: Dispatch<SetStateAction<Stroke[]>> }) {
   const [brush, setBrush] = useState({ color: "#17181c", size: 7 });
   const drawing = useRef(false);
 
-  const point = (event: React.PointerEvent<SVGSVGElement>) => {
+  const point = (event: PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     return {
       x: ((event.clientX - rect.left) / rect.width) * 600,
@@ -1378,23 +1392,24 @@ function DrawingBoard({ paths, setPaths }: { paths: Stroke[]; setPaths: (paths: 
     };
   };
 
-  const start = (event: React.PointerEvent<SVGSVGElement>) => {
+  const start = (event: PointerEvent<SVGSVGElement>) => {
     drawing.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);
-    setPaths([...paths, { ...brush, points: [point(event)] }]);
+    const firstPoint = point(event);
+    setPaths((prev) => [...prev, { ...brush, points: [firstPoint] }]);
   };
 
-  const move = (event: React.PointerEvent<SVGSVGElement>) => {
+  const move = (event: PointerEvent<SVGSVGElement>) => {
     if (!drawing.current) return;
     const nextPoint = point(event);
-    setPaths(paths.map((path, index) => index === paths.length - 1 ? { ...path, points: [...path.points, nextPoint] } : path));
+    setPaths((prev) => prev.map((path, index) => index === prev.length - 1 ? { ...path, points: [...path.points, nextPoint] } : path));
   };
 
   return (
     <div className="draw-board">
       <div className="draw-tools">
         {["#17181c", "#ff7ba3", "#5fa0ff", "#f8c14a"].map((color) => (
-          <button className={brush.color === color ? "selected" : ""} key={color} style={{ "--swatch": color } as React.CSSProperties} onClick={() => setBrush({ ...brush, color })} aria-label={`Color ${color}`} />
+          <button className={brush.color === color ? "selected" : ""} key={color} style={{ "--swatch": color } as CSSProperties} onClick={() => setBrush({ ...brush, color })} aria-label={`Color ${color}`} />
         ))}
         {[4, 7, 12].map((size) => (
           <button className={brush.size === size ? "selected size-btn" : "size-btn"} key={size} onClick={() => setBrush({ ...brush, size })}>
@@ -1471,7 +1486,7 @@ function SlideCanvas({ slide, title, onChange }: { slide: DateSlide; title: stri
   );
 }
 
-function SlidePresentation({ slide, index, total }: { slide: DateSlide; index: number; total: number }) {
+function SlidePresentation({ slide, index, total, onLaunchActivity }: { slide: DateSlide; index: number; total: number; onLaunchActivity: (activity: ActivityKind) => void }) {
   return (
     <div className={`presentation-slide ${slide.type}`}>
       <span>{index + 1} / {total}</span>
@@ -1485,7 +1500,7 @@ function SlidePresentation({ slide, index, total }: { slide: DateSlide; index: n
             return <Icon size={48} />;
           })()}
           <p>{activityMeta[slide.activity].label}</p>
-          <button className="btn btn-primary">
+          <button className="btn btn-primary" onClick={() => onLaunchActivity(slide.activity!)}>
             Start <ArrowRight size={16} />
           </button>
         </div>

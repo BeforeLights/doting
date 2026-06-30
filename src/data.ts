@@ -27,6 +27,18 @@ export type Activity = {
   icon: LucideIcon;
 };
 
+export type DateSlide = {
+  type: "note" | "activity" | "photo";
+  title: string;
+  body?: string;
+  activity?: ActivityKind;
+};
+
+export type DateTemplate = {
+  title: string;
+  slides: DateSlide[];
+};
+
 export const activities: Activity[] = [
   {
     id: "photobooth",
@@ -238,7 +250,7 @@ export const courtCases = [
   }
 ];
 
-export const dateTemplates = [
+export const dateTemplates: DateTemplate[] = [
   {
     title: "Friday Distance Date",
     slides: [

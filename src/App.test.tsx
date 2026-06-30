@@ -27,6 +27,18 @@ describe("App", () => {
     expect(screen.getByRole("button", { name: /create a date/i })).toBeInTheDocument();
   });
 
+  it("navigates top-bar anchor links from nested routes", async () => {
+    const user = userEvent.setup();
+    setPath("/activity");
+    render(<App />);
+
+    await user.click(screen.getByRole("link", { name: /faq/i }));
+
+    expect(window.location.pathname).toBe("/");
+    expect(window.location.hash).toBe("#faq");
+    expect(screen.getByRole("heading", { name: /questions long distance couples ask/i })).toBeInTheDocument();
+  });
+
   it("supports creating a photobooth room and reaching profile setup", async () => {
     const user = userEvent.setup();
     setPath("/photobooth");
@@ -37,10 +49,47 @@ describe("App", () => {
     expect(screen.getByRole("heading", { name: /pick your name and color/i })).toBeInTheDocument();
   });
 
+  it("opens invite links directly into the room lobby", () => {
+    setPath("/photobooth?room=ab-123");
+    render(<App />);
+
+    expect(screen.getByText(/room ready/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /create a room/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/send this code/i).parentElement).toHaveTextContent("AB123");
+  });
+
   it("renders the date creator login flow", () => {
     setPath("/date");
     render(<App />);
     expect(screen.getByRole("heading", { name: /create a date/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /continue as guest/i })).toBeInTheDocument();
+  });
+
+  it("launches an activity from the date player", async () => {
+    const user = userEvent.setup();
+    setPath("/date");
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /continue as guest/i }));
+    await user.click(screen.getByRole("button", { name: /friday distance date/i }));
+    await user.click(screen.getByRole("button", { name: /play together/i }));
+    await user.click(screen.getByRole("button", { name: /next slide/i }));
+    await user.click(screen.getByRole("button", { name: /start/i }));
+
+    expect(window.location.pathname).toBe("/quiz");
+    expect(screen.getByRole("heading", { name: /how well do you know me/i })).toBeInTheDocument();
+  });
+
+  it("keeps the selected draw prompt pack in sync with clicks", async () => {
+    const user = userEvent.setup();
+    setPath("/draw?room=DR123");
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /partner joined/i }));
+    await user.click(screen.getByRole("button", { name: /start setup/i }));
+    await user.click(screen.getByRole("button", { name: /food/i }));
+
+    expect(screen.getByRole("button", { name: /food/i })).toHaveClass("selected-card");
+    expect(screen.getByRole("button", { name: /visits/i })).not.toHaveClass("selected-card");
   });
 });
