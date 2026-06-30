@@ -35,7 +35,7 @@ try {
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
 
   await page.goto(`${base}/`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(1200);
+  await page.getByRole("heading", { name: /Fun Dates for/i }).waitFor();
   result.checks.title = await page.title();
   result.checks.homeHeading = await page.getByRole("heading", { name: /Fun Dates for/i }).isVisible();
   result.checks.photostripVisible = await page.locator(".strip .frame.lit .frame-photo").first().isVisible();
@@ -87,7 +87,7 @@ try {
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 900 }, isMobile: true });
   await mobile.goto(`${base}/`, { waitUntil: "networkidle" });
-  await mobile.waitForTimeout(1200);
+  await mobile.getByRole("heading", { name: /Fun Dates for/i }).waitFor();
   result.checks.mobileHeading = await mobile.getByRole("heading", { name: /Fun Dates for/i }).isVisible();
   await mobile.screenshot({ path: shots.mobile, fullPage: false });
 } catch (error) {
